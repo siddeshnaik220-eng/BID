@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Teams · AuctionIQ{% endblock %}
+{% block page_id %}teams{% endblock %}
+{% block content %}
+<div class="mb-4">
+  <h1 class="page-title">Teams</h1>
+  <p class="text-secondary mb-0">Manage participating franchises and monitor live remaining purses.</p>
+</div>
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card p-4">
+      {% if current_role == 'admin' %}
+        <h2 class="h5 fw-bold mb-3">Add a team</h2>
+        <form method="post">
+          <label class="form-label small fw-semibold">Team name</label>
+          <input class="form-control mb-3" name="team_name" placeholder="e.g. Hyderabad Hawks" required>
+          <label class="form-label small fw-semibold">Owner name</label>
+          <input class="form-control mb-3" name="owner_name" placeholder="Owner full name">
+          <label class="form-label small fw-semibold">Starting purse (₹)</label>
+          <input class="form-control mb-3 tabular-nums" type="number" min="1" name="purse" value="10000000" required>
+          <button class="btn btn-primary w-100">Add team</button>
+        </form>
+      {% else %}
+        <h2 class="h5 fw-bold mb-2">Franchise Registration</h2>
+        <p class="small text-secondary mb-3">Register a <strong>Team Bidder</strong> account to create or link your franchise, or sign in as Admin to add teams.</p>
+        <a href="/register" class="btn btn-primary w-100 mb-2">Register as Team</a>
+        {% if current_role == 'team' %}
+          <a href="/team-portal" class="btn btn-outline-primary w-100">Open Team Desk</a>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="card table-responsive overflow-hidden">
+      <table class="table mb-0">
+        <thead>
+          <tr>
+            <th>Team</th>
+            <th>Owner</th>
+            <th>Bought</th>
+            <th>Remaining purse</th>
+            <th>Budget health</th>
+          </tr>
+        </thead>
+        <tbody id="teams-table-body">
+          {% for t in teams %}
+            {% set total = [t.purse + t.amount_spent, 10000000, 1]|max %}
+            {% set pct = ((t.purse / total) * 100)|round|int %}
+            <tr>
+              <td class="fw-semibold">{{ t.team_name }}</td>
+              <td>{{ t.owner_name or '—' }}</td>
+              <td class="tabular-nums">{{ t.players_bought }}</td>
+              <td class="tabular-nums fw-semibold text-primary">₹{{ "{:,.0f}".format(t.purse) }}</td>
+              <td style="min-width: 140px;">
+                <div class="progress" style="height: 7px;">
+                  <div class="progress-bar bg-success" style="width: {{ pct }}%"></div>
+                </div>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" class="text-center text-secondary py-4">No teams added.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

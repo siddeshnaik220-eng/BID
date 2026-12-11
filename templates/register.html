@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Register · AuctionIQ{% endblock %}
+{% block content %}
+<div class="auth-card card p-4 mx-auto" style="max-width: 540px;">
+  <h1 class="h3 fw-bold mb-1">Create your AuctionIQ account</h1>
+  <p class="text-secondary small mb-3">Choose whether you are registering as a Team Bidder or a Player.</p>
+  <form method="post">
+    <div class="row g-2 mb-3">
+      <div class="col-6">
+        <label class="role-choice-card d-block h-100">
+          <input type="radio" name="role" value="team" class="form-check-input me-2 js-role-radio" checked>
+          <span class="fw-bold d-inline-flex align-items-center gap-1"><i class="bi bi-shield-fill text-primary"></i>Team Bidder</span>
+          <div class="small text-secondary mt-1">Bid on players, manage purse &amp; build your squad.</div>
+        </label>
+      </div>
+      <div class="col-6">
+        <label class="role-choice-card d-block h-100">
+          <input type="radio" name="role" value="player" class="form-check-input me-2 js-role-radio">
+          <span class="fw-bold d-inline-flex align-items-center gap-1"><i class="bi bi-person-badge-fill text-success"></i>Player</span>
+          <div class="small text-secondary mt-1">Add yourself &amp; career stats and track live bids.</div>
+        </label>
+      </div>
+    </div>
+
+    <div id="register-team-box" class="border rounded-3 p-3 mb-3 bg-light">
+      <div class="small fw-bold text-uppercase text-secondary mb-2">Link Your Franchise</div>
+      <label class="form-label small mb-1">Select existing team</label>
+      <select class="form-select form-select-sm mb-2" name="team_id">
+        <option value="">-- Choose existing team --</option>
+        {% for t in teams %}
+          <option value="{{ t.team_id }}">{{ t.team_name }} (₹{{ "{:,.0f}".format(t.purse) }})</option>
+        {% endfor %}
+      </select>
+      <div class="small text-secondary text-center my-1">or create a new team</div>
+      <div class="row g-2">
+        <div class="col-7">
+          <input class="form-control form-control-sm" name="new_team_name" placeholder="New team name (optional)">
+        </div>
+        <div class="col-5">
+          <input class="form-control form-control-sm" name="owner_name" placeholder="Owner name">
+        </div>
+      </div>
+    </div>
+
+    <label class="form-label small fw-semibold">Username</label>
+    <input class="form-control mb-3" name="username" required>
+    <label class="form-label small fw-semibold">Email</label>
+    <input class="form-control mb-3" type="email" name="email" required>
+    <label class="form-label small fw-semibold">Password (minimum 8 characters)</label>
+    <input class="form-control mb-3" type="password" name="password" minlength="8" required>
+    <button class="btn btn-primary w-100">Create Account</button>
+  </form>
+  <p class="small mt-3 mb-0 text-center">Already registered? <a href="/login">Sign in</a>.</p>
+</div>
+<script>
+  document.querySelectorAll(".js-role-radio").forEach((radio) => {
+    radio.addEventListener("change", () => {
+      const box = document.getElementById("register-team-box");
+      if (box) box.style.display = radio.value === "team" && radio.checked ? "block" : "none";
+    });
+  });
+</script>
+{% endblock %}

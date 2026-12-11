@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Player Portal · AuctionIQ{% endblock %}
+{% block page_id %}player-portal{% endblock %}
+{% block content %}
+<section class="portal-banner banner-player mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <div class="eyebrow text-info">Player Entry &amp; Live Valuation</div>
+      <h1 class="h2 fw-bold mb-1">Player Registration Portal</h1>
+      <p class="mb-0 small text-light opacity-75">Enter your profile and match stats to join the auction pool and track live team bids.</p>
+    </div>
+    <a class="btn btn-light btn-sm fw-bold" href="/auction"><i class="bi bi-broadcast me-1"></i>Watch Live Auction</a>
+  </div>
+</section>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card p-4">
+      <h2 class="h5 fw-bold mb-1">Register Player for Auction</h2>
+      <p class="small text-secondary mb-3">Your stats immediately generate your AuctionIQ Fair Value estimate.</p>
+      <form method="post" action="/player-portal">
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Full Name</label>
+          <input class="form-control" name="player_name" placeholder="e.g. Virat Verma" required>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-4">
+            <label class="form-label small fw-semibold">Age</label>
+            <input class="form-control" name="age" type="number" min="15" max="55" placeholder="24">
+          </div>
+          <div class="col-8">
+            <label class="form-label small fw-semibold">Country</label>
+            <input class="form-control" name="country" placeholder="India">
+          </div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Playing Role</label>
+            <select class="form-select" name="role" required>
+              <option value="Batter">Batter</option>
+              <option value="Fast Bowler">Fast Bowler</option>
+              <option value="Spin Bowler">Spin Bowler</option>
+              <option value="All-Rounder">All-Rounder</option>
+              <option value="Wicket-Keeper">Wicket-Keeper</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Auction Set</label>
+            <select class="form-select" name="set_id">
+              <option value="">Open Set</option>
+              {% for s in sets %}<option value="{{ s.set_id }}">{{ s.set_name }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Base Reserve Price (₹)</label>
+          <input class="form-control tabular-nums" name="base_price" type="number" min="50000" step="50000" value="500000" required>
+        </div>
+
+        <div class="border-top pt-3 mb-3">
+          <div class="small fw-bold text-uppercase text-secondary mb-2">Career Statistics (Used by AuctionIQ Valuation)</div>
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label small">Matches</label>
+              <input class="form-control form-control-sm tabular-nums" name="matches_played" type="number" min="0" value="0">
+            </div>
+            <div class="col-6">
+              <label class="form-label small">Runs Scored</label>
+              <input class="form-control form-control-sm tabular-nums" name="runs_scored" type="number" min="0" value="0">
+            </div>
+            <div class="col-6">
+              <label class="form-label small">Wickets Taken</label>
+              <input class="form-control form-control-sm tabular-nums" name="wickets_taken" type="number" min="0" value="0">
+            </div>
+            <div class="col-6">
+              <label class="form-label small">Batting Average</label>
+              <input class="form-control form-control-sm tabular-nums" name="batting_average" type="number" step="0.01" min="0" value="0">
+            </div>
+          </div>
+        </div>
+        <button class="btn btn-success w-100 fw-bold">Submit Player to Auction Pool</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card overflow-hidden">
+      <div class="p-3 border-bottom d-flex justify-content-between align-items-center bg-white">
+        <h2 class="h5 fw-bold mb-0">Live Player Pool &amp; Valuation Status</h2>
+        <span class="badge text-bg-light">Real-time sync</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead>
+            <tr>
+              <th>Player</th>
+              <th>Stats</th>
+              <th>IQ Fair Value</th>
+              <th>Live Status / Bid</th>
+            </tr>
+          </thead>
+          <tbody id="player-portal-body">
+            {% for p in players %}
+              <tr>
+                <td>
+                  <div class="fw-bold">{{ p.player_name }}</div>
+                  <div class="small text-secondary">{{ p.role or 'Player' }} · Base ₹{{ "{:,.0f}".format(p.base_price) }}</div>
+                </td>
+                <td class="small tabular-nums">{{ p.matches_played }}M · {{ p.runs_scored }}R · {{ p.wickets_taken }}W</td>
+                <td class="tabular-nums">
+                  <div class="fw-bold">₹{{ "{:,.0f}".format(p.iq.fair_value) }}</div>
+                  <span class="badge text-bg-{{ p.iq.badge }}">{{ p.iq.signal }}</span>
+                </td>
+                <td>
+                  <span class="status-pill status-{{ p.status }}">{{ p.status }}</span>
+                  {% if p.status == 'sold' and p.sold_to_team %}
+                    <div class="small fw-bold text-success mt-1">{{ p.sold_to_team }} · ₹{{ "{:,.0f}".format(p.sold_price) }}</div>
+                  {% elif p.highest_bid %}
+                    <div class="small fw-bold text-primary mt-1">{{ p.leading_team_name }} · ₹{{ "{:,.0f}".format(p.highest_bid) }}</div>
+                  {% endif %}
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4" class="text-center text-secondary py-4">No players registered yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

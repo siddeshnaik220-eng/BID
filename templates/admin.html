@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% block title %}Admin Console · AuctionIQ{% endblock %}
+{% block page_id %}admin{% endblock %}
+{% block content %}
+<section class="portal-banner banner-admin mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <div class="eyebrow text-warning">Full System Control</div>
+      <h1 class="h2 fw-bold mb-1">Admin Command Center</h1>
+      <p class="mb-0 small text-light opacity-75">Manage users, roles, teams, players, career stats, live auction stage, and sales.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-warning text-dark fw-bold btn-sm" href="/auction"><i class="bi bi-broadcast me-1"></i>Open Live Auction</a>
+      <a class="btn btn-outline-light btn-sm" href="/results">View Results</a>
+    </div>
+  </div>
+</section>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-2"><div class="metric"><div class="metric-label">Teams</div><strong class="tabular-nums">{{ stats.teams }}</strong></div></div>
+  <div class="col-6 col-md-2"><div class="metric"><div class="metric-label">Available</div><strong class="tabular-nums text-primary">{{ stats.available }}</strong></div></div>
+  <div class="col-6 col-md-2"><div class="metric"><div class="metric-label">Sold</div><strong class="tabular-nums text-success">{{ stats.sold }}</strong></div></div>
+  <div class="col-6 col-md-2"><div class="metric"><div class="metric-label">Unsold</div><strong class="tabular-nums text-secondary">{{ stats.unsold }}</strong></div></div>
+  <div class="col-6 col-md-2"><div class="metric"><div class="metric-label">Total Bids</div><strong class="tabular-nums">{{ stats.bids }}</strong></div></div>
+  <div class="col-6 col-md-2"><div class="metric"><div class="metric-label">Spent</div><strong class="tabular-nums fs-5">₹{{ "{:,.0f}".format(stats.total_spent or 0) }}</strong></div></div>
+</div>
+
+<ul class="nav nav-pills mb-3 gap-2" role="tablist">
+  <li class="nav-item"><button class="nav-link active bg-dark text-white" data-bs-toggle="pill" data-bs-target="#tab-players" type="button">Players &amp; Stats ({{ players|length }})</button></li>
+  <li class="nav-item"><button class="nav-link border bg-white text-dark" data-bs-toggle="pill" data-bs-target="#tab-teams" type="button">Teams &amp; Purses ({{ teams|length }})</button></li>
+  <li class="nav-item"><button class="nav-link border bg-white text-dark" data-bs-toggle="pill" data-bs-target="#tab-users" type="button">Users &amp; Roles ({{ users|length }})</button></li>
+  <li class="nav-item"><button class="nav-link border bg-white text-dark" data-bs-toggle="pill" data-bs-target="#tab-sets" type="button">Auction Sets ({{ sets|length }})</button></li>
+</ul>
+
+<div class="tab-content">
+  <!-- Players & Stats Tab -->
+  <div class="tab-pane fade show active" id="tab-players">
+    <div class="card p-4 mb-4">
+      <h2 class="h5 fw-bold mb-3">Add New Player &amp; Stats</h2>
+      <form method="post" action="/players" class="row g-2">
+        <div class="col-md-3"><input class="form-control form-control-sm" name="player_name" placeholder="Player name" required></div>
+        <div class="col-md-1"><input class="form-control form-control-sm" name="age" type="number" placeholder="Age"></div>
+        <div class="col-md-2"><input class="form-control form-control-sm" name="country" placeholder="Country"></div>
+        <div class="col-md-2"><input class="form-control form-control-sm" name="role" placeholder="Role (e.g. Batter)"></div>
+        <div class="col-md-2"><input class="form-control form-control-sm tabular-nums" name="base_price" type="number" min="1" placeholder="Base price" required></div>
+        <div class="col-md-2">
+          <select class="form-select form-select-sm" name="set_id">
+            <option value="">No set</option>
+            {% for s in sets %}<option value="{{ s.set_id }}">{{ s.set_name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2"><input class="form-control form-control-sm tabular-nums" name="matches_played" type="number" min="0" placeholder="Matches"></div>
+        <div class="col-md-2"><input class="form-control form-control-sm tabular-nums" name="runs_scored" type="number" min="0" placeholder="Runs"></div>
+        <div class="col-md-2"><input class="form-control form-control-sm tabular-nums" name="wickets_taken" type="number" min="0" placeholder="Wickets"></div>
+        <div class="col-md-2"><input class="form-control form-control-sm tabular-nums" name="batting_average" type="number" step="0.01" min="0" placeholder="Bat Avg"></div>
+        <div class="col-md-2"><button class="btn btn-primary btn-sm w-100">Add Player</button></div>
+      </form>
+    </div>
+
+    <div class="card table-responsive overflow-hidden">
+      <table class="table mb-0 align-middle">
+        <thead>
+          <tr>
+            <th>Player</th>
+            <th>Status</th>
+            <th>Fair Value</th>
+            <th>Base Price &amp; Stats (Edit)</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in players %}
+            <tr>
+              <td>
+                <div class="fw-bold">{{ p.player_name }}</div>
+                <div class="small text-secondary">{{ p.role or 'Player' }} · {{ p.country or '—' }}</div>
+              </td>
+              <td>
+                <span class="status-pill status-{{ p.status }}">{{ p.status }}</span>
+                {% if p.sold_to_team %}<div class="small text-success fw-semibold mt-1">{{ p.sold_to_team }} (₹{{ "{:,.0f}".format(p.sold_price) }})</div>{% endif %}
+              </td>
+              <td class="tabular-nums">
+                <div class="fw-bold">₹{{ "{:,.0f}".format(p.iq.fair_value) }}</div>
+                <span class="badge text-bg-{{ p.iq.badge }}">{{ p.iq.signal }}</span>
+              </td>
+              <td>
+                <form method="post" action="/admin/players/{{ p.player_id }}/stats" class="d-flex flex-wrap gap-1 align-items-center">
+                  <input class="form-control form-control-sm tabular-nums" style="width:110px" type="number" name="base_price" value="{{ p.base_price|int }}" title="Base Price">
+                  <input class="form-control form-control-sm tabular-nums" style="width:68px" type="number" name="matches_played" value="{{ p.matches_played }}" title="Matches">
+                  <input class="form-control form-control-sm tabular-nums" style="width:74px" type="number" name="runs_scored" value="{{ p.runs_scored }}" title="Runs">
+                  <input class="form-control form-control-sm tabular-nums" style="width:66px" type="number" name="wickets_taken" value="{{ p.wickets_taken }}" title="Wickets">
+                  <input class="form-control form-control-sm tabular-nums" style="width:72px" type="number" step="0.01" name="batting_average" value="{{ p.batting_average }}" title="Bat Avg">
+                  <button class="btn btn-outline-primary btn-sm">Save</button>
+                </form>
+              </td>
+              <td>
+                <div class="d-flex gap-1">
+                  {% if p.status == 'unsold' %}
+                    <form method="post" action="/admin/players/{{ p.player_id }}/relist">
+                      <button class="btn btn-outline-success btn-sm">Relist</button>
+                    </form>
+                  {% endif %}
+                  {% if p.status != 'sold' %}
+                    <form method="post" action="/admin/players/{{ p.player_id }}/delete">
+                      <button class="btn btn-outline-danger btn-sm">Delete</button>
+                    </form>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Teams & Purses Tab -->
+  <div class="tab-pane fade" id="tab-teams">
+    <div class="card p-4 mb-4">
+      <h2 class="h5 fw-bold mb-3">Add New Team</h2>
+      <form method="post" action="/teams" class="row g-2">
+        <div class="col-md-4"><input class="form-control form-control-sm" name="team_name" placeholder="Team name" required></div>
+        <div class="col-md-4"><input class="form-control form-control-sm" name="owner_name" placeholder="Owner name"></div>
+        <div class="col-md-2"><input class="form-control form-control-sm tabular-nums" type="number" name="purse" value="10000000" required></div>
+        <div class="col-md-2"><button class="btn btn-primary btn-sm w-100">Add Team</button></div>
+      </form>
+    </div>
+    <div class="card table-responsive overflow-hidden">
+      <table class="table mb-0">
+        <thead><tr><th>Team</th><th>Owner</th><th>Bought</th><th>Spent</th><th>Adjust Purse (₹)</th><th>Delete</th></tr></thead>
+        <tbody>
+          {% for t in teams %}
+            <tr>
+              <td class="fw-bold">{{ t.team_name }}</td>
+              <td>{{ t.owner_name or '—' }}</td>
+              <td class="tabular-nums">{{ t.players_bought }}</td>
+              <td class="tabular-nums">₹{{ "{:,.0f}".format(t.amount_spent) }}</td>
+              <td>
+                <form method="post" action="/admin/teams/{{ t.team_id }}/purse" class="d-flex gap-1">
+                  <input class="form-control form-control-sm tabular-nums" style="width:140px" type="number" min="0" name="purse" value="{{ t.purse|int }}">
+                  <button class="btn btn-outline-primary btn-sm">Update</button>
+                </form>
+              </td>
+              <td>
+                {% if t.players_bought == 0 %}
+                  <form method="post" action="/admin/teams/{{ t.team_id }}/delete">
+                    <button class="btn btn-outline-danger btn-sm">Delete</button>
+                  </form>
+                {% else %}
+                  <span class="small text-secondary">Has sales</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Users & Roles Tab -->
+  <div class="tab-pane fade" id="tab-users">
+    <div class="card table-responsive overflow-hidden">
+      <table class="table mb-0">
+        <thead><tr><th>User</th><th>Email</th><th>Current Role</th><th>Linked Team</th><th>Assign Role &amp; Team</th></tr></thead>
+        <tbody>
+          {% for u in users %}
+            <tr>
+              <td class="fw-bold">{{ u.username }}</td>
+              <td class="small text-secondary">{{ u.email }}</td>
+              <td><span class="badge text-bg-dark text-capitalize">{{ u.role }}</span></td>
+              <td>{{ u.team_name or '—' }}</td>
+              <td>
+                <form method="post" action="/admin/users/{{ u.user_id }}/role" class="d-flex flex-wrap gap-1">
+                  <select class="form-select form-select-sm" name="role" style="width:120px">
+                    {% for r in ['admin','team','player','viewer'] %}
+                      <option value="{{ r }}" {% if u.role == r %}selected{% endif %}>{{ r|title }}</option>
+                    {% endfor %}
+                  </select>
+                  <select class="form-select form-select-sm" name="team_id" style="width:170px">
+                    <option value="">No team</option>
+                    {% for t in teams %}
+                      <option value="{{ t.team_id }}" {% if u.team_id == t.team_id %}selected{% endif %}>{{ t.team_name }}</option>
+                    {% endfor %}
+                  </select>
+                  <button class="btn btn-primary btn-sm">Save</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Auction Sets Tab -->
+  <div class="tab-pane fade" id="tab-sets">
+    <div class="card p-4 mb-4">
+      <h2 class="h5 fw-bold mb-3">Create Auction Set</h2>
+      <form method="post" action="/admin/sets" class="row g-2">
+        <div class="col-md-4"><input class="form-control form-control-sm" name="set_name" placeholder="Set name (e.g. Wicket-Keepers)" required></div>
+        <div class="col-md-6"><input class="form-control form-control-sm" name="description" placeholder="Short description"></div>
+        <div class="col-md-2"><button class="btn btn-primary btn-sm w-100">Add Set</button></div>
+      </form>
+    </div>
+    <div class="card table-responsive overflow-hidden">
+      <table class="table mb-0">
+        <thead><tr><th>Set Name</th><th>Description</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for s in sets %}
+            <tr><td class="fw-bold">{{ s.set_name }}</td><td>{{ s.description or '—' }}</td><td><span class="badge text-bg-light border">{{ s.status }}</span></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

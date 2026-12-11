@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Results · AuctionIQ{% endblock %}
+{% block page_id %}results{% endblock %}
+{% block content %}
+<div class="mb-4">
+  <h1 class="page-title">Auction Results</h1>
+  <p class="text-secondary mb-0">Live player settlements and team-by-team spending summaries.</p>
+</div>
+<h2 class="h5 fw-bold mb-3">Player status</h2>
+<div class="card table-responsive overflow-hidden mb-4">
+  <table class="table mb-0">
+    <thead>
+      <tr>
+        <th>Player</th>
+        <th>Role</th>
+        <th>Status</th>
+        <th>Sold to</th>
+        <th>Sold price</th>
+      </tr>
+    </thead>
+    <tbody id="results-players-body">
+      {% for r in rows %}
+        <tr>
+          <td class="fw-semibold">{{ r.player_name }}</td>
+          <td>{{ r.role or '—' }}</td>
+          <td><span class="status-pill status-{{ r.status }}">{{ r.status }}</span></td>
+          <td>{{ r.team_name or '—' }}</td>
+          <td class="tabular-nums fw-semibold">{% if r.sold_price %}₹{{ "{:,.0f}".format(r.sold_price) }}{% else %}—{% endif %}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2 class="h5 fw-bold mb-3">Team-wise summary</h2>
+<div class="card table-responsive overflow-hidden">
+  <table class="table mb-0">
+    <thead>
+      <tr>
+        <th>Team</th>
+        <th>Players bought</th>
+        <th>Amount spent</th>
+        <th>Remaining purse</th>
+      </tr>
+    </thead>
+    <tbody id="results-teams-body">
+      {% for t in team_totals %}
+        <tr>
+          <td class="fw-semibold">{{ t.team_name }}</td>
+          <td class="tabular-nums">{{ t.players_bought }}</td>
+          <td class="tabular-nums">₹{{ "{:,.0f}".format(t.amount_spent) }}</td>
+          <td class="tabular-nums fw-bold text-primary">₹{{ "{:,.0f}".format(t.purse) }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

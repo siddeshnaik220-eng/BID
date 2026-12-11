@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Statistics · AuctionIQ{% endblock %}
+{% block page_id %}statistics{% endblock %}
+{% block content %}
+<div class="mb-4">
+  <h1 class="page-title">Player Statistics</h1>
+  <p class="text-secondary mb-0">Career performance metrics ranked by runs scored.</p>
+</div>
+<div class="card table-responsive overflow-hidden">
+  <table class="table mb-0">
+    <thead>
+      <tr>
+        <th>Player</th>
+        <th>Country</th>
+        <th>Role</th>
+        <th>Matches</th>
+        <th>Runs</th>
+        <th>Wickets</th>
+        <th>Batting average</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in rows %}
+        <tr>
+          <td class="fw-semibold">{{ p.player_name }}</td>
+          <td>{{ p.country or '—' }}</td>
+          <td>{{ p.role or '—' }}</td>
+          <td class="tabular-nums">{{ p.matches_played or 0 }}</td>
+          <td class="tabular-nums fw-semibold">{{ p.runs_scored or 0 }}</td>
+          <td class="tabular-nums">{{ p.wickets_taken or 0 }}</td>
+          <td class="tabular-nums">{{ p.batting_average or 0 }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

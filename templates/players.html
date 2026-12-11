@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Players · AuctionIQ{% endblock %}
+{% block page_id %}players{% endblock %}
+{% block content %}
+<div class="mb-4">
+  <h1 class="page-title">Players</h1>
+  <p class="text-secondary mb-0">Register players into auction sets and review current pool status.</p>
+</div>
+{% if current_role in ('player', 'admin') %}
+  <div class="card p-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h2 class="h5 fw-bold mb-0">Add a player</h2>
+      {% if current_role == 'player' %}
+        <a href="/player-portal" class="btn btn-outline-success btn-sm">Full Player Portal (with Career Stats)</a>
+      {% endif %}
+    </div>
+    <form method="post" class="row g-2">
+      <div class="col-md-4"><input class="form-control" name="player_name" placeholder="Player name" required></div>
+      <div class="col-md-2"><input class="form-control" name="age" type="number" placeholder="Age"></div>
+      <div class="col-md-2"><input class="form-control" name="country" placeholder="Country"></div>
+      <div class="col-md-2"><input class="form-control" name="role" placeholder="Role"></div>
+      <div class="col-md-2"><input class="form-control tabular-nums" name="base_price" type="number" min="1" placeholder="Base price" required></div>
+      <div class="col-md-4">
+        <select class="form-select" name="set_id">
+          <option value="">No auction set</option>
+          {% for s in sets %}<option value="{{ s.set_id }}">{{ s.set_name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2"><button class="btn btn-primary w-100">Add player</button></div>
+    </form>
+  </div>
+{% else %}
+  <div class="card p-3 mb-4 d-flex flex-row justify-content-between align-items-center">
+    <div class="small text-secondary">Players register themselves via the dedicated <strong>Player Portal</strong>.</div>
+    <a href="/register" class="btn btn-outline-success btn-sm">Register as Player</a>
+  </div>
+{% endif %}
+<div class="card table-responsive overflow-hidden">
+  <table class="table mb-0">
+    <thead>
+      <tr>
+        <th>Player</th>
+        <th>Country</th>
+        <th>Role</th>
+        <th>Base price</th>
+        <th>Set</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in players %}
+        <tr>
+          <td class="fw-semibold">{{ p.player_name }}</td>
+          <td>{{ p.country or '—' }}</td>
+          <td>{{ p.role or '—' }}</td>
+          <td class="tabular-nums">₹{{ "{:,.0f}".format(p.base_price) }}</td>
+          <td>{{ p.set_name or '—' }}</td>
+          <td><span class="status-pill status-{{ p.status }}">{{ p.status }}</span></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="text-center text-secondary py-4">No players added.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

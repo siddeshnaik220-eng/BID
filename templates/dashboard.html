@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · AuctionIQ{% endblock %}
+{% block page_id %}dashboard{% endblock %}
+{% block content %}
+<section class="hero p-4 p-lg-5 mb-4">
+  <div class="row g-4 align-items-center">
+    <div class="col-lg-7">
+      <div class="eyebrow">Live Player Auction Console</div>
+      <h1>Build your winning squad in real time.</h1>
+      <p class="mb-4">Track franchise purses, monitor live bidding wars, and finalize player sales with instant cross-screen updates.</p>
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-info text-dark fw-bold px-4" href="/auction">
+          <i class="bi bi-broadcast me-1"></i>Enter Auction Room
+        </a>
+        <a class="btn btn-outline-light px-3" href="/results">View Results</a>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div id="dash-spotlight" class="spotlight-glass">
+        {% if spotlight %}
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="badge text-bg-info text-dark">{{ spotlight.role or 'Player' }}</span>
+            <span class="small text-info fw-semibold">{{ spotlight.set_name or 'Open Set' }}</span>
+          </div>
+          <h3 class="h4 fw-bold mb-1">{{ spotlight.player_name }}</h3>
+          <p class="small text-light opacity-75 mb-2">{{ spotlight.country or 'International' }} · Base ₹{{ "{:,.0f}".format(spotlight.base_price) }}</p>
+          <div class="small mb-3 d-flex align-items-center gap-2">
+            <span class="badge text-bg-{{ spotlight.iq.badge }}">{{ spotlight.iq.signal }}</span>
+            <span class="opacity-75 tabular-nums">IQ Fair Value: <strong>₹{{ "{:,.0f}".format(spotlight.iq.fair_value) }}</strong></span>
+          </div>
+          <div class="d-flex justify-content-between align-items-end">
+            <div>
+              <div class="small text-uppercase opacity-75">
+                {% if spotlight.highest_bid %}Current Highest Bid{% else %}Opening Base Price{% endif %}
+              </div>
+              <div class="h3 fw-bold mb-0 tabular-nums">
+                ₹{{ "{:,.0f}".format(spotlight.highest_bid or spotlight.base_price) }}
+              </div>
+              <div class="small text-info mt-1">
+                {% if spotlight.leading_team_name %}Leading: {{ spotlight.leading_team_name }}{% else %}Awaiting opening bid{% endif %}
+              </div>
+            </div>
+            <a href="/auction" class="btn btn-light btn-sm fw-bold">Bid Now →</a>
+          </div>
+        {% else %}
+          <div class="text-center py-3">
+            <div class="h5 fw-bold mb-1">All Players Settled</div>
+            <p class="small opacity-75 mb-2">Check final standings or add more players.</p>
+            <a href="/results" class="btn btn-light btn-sm fw-bold">View Results →</a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl">
+    <div class="metric">
+      <div class="metric-label">Teams</div>
+      <strong id="stat-teams" class="tabular-nums">{{ stats.teams }}</strong>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl">
+    <div class="metric">
+      <div class="metric-label">Players</div>
+      <strong id="stat-players" class="tabular-nums">{{ stats.players }}</strong>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl">
+    <div class="metric">
+      <div class="metric-label">Total Bids</div>
+      <strong id="stat-bids" class="tabular-nums">{{ stats.bids }}</strong>
+    </div>
+  </div>
+  <div class="col-6 col-md-6 col-xl">
+    <div class="metric">
+      <div class="metric-label">Players Sold</div>
+      <strong id="stat-sold" class="tabular-nums">{{ stats.sold }}</strong>
+    </div>
+  </div>
+  <div class="col-12 col-md-6 col-xl">
+    <div class="metric">
+      <div class="metric-label">Total Spent</div>
+      <strong id="stat-spent" class="tabular-nums">₹{{ "{:,.0f}".format(stats.total_spent or 0) }}</strong>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card overflow-hidden h-100">
+      <div class="d-flex justify-content-between align-items-center p-3 border-bottom bg-white">
+        <div>
+          <h2 class="h5 fw-bold mb-0">Live Bid Feed</h2>
+          <span id="dash-last-sync" class="small text-secondary">Synced in real time</span>
+        </div>
+        <a class="btn btn-dark btn-sm" href="/auction">Open Auction Room</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead>
+            <tr>
+              <th>Player</th>
+              <th>Team</th>
+              <th>Bid</th>
+              <th>Time</th>
+            </tr>
+          </thead>
+          <tbody id="dash-recent-bids">
+            {% for b in recent %}
+              <tr>
+                <td class="fw-semibold">{{ b.player_name }} <span class="badge text-bg-light ms-1">{{ b.role or '' }}</span></td>
+                <td>{{ b.team_name }}</td>
+                <td class="fw-bold text-primary tabular-nums">₹{{ "{:,.0f}".format(b.bid_amount) }}</td>
+                <td class="text-secondary small tabular-nums">{{ b.bid_time }}</td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="4" class="text-secondary text-center py-4">No bids yet. Open the Auction Room to place the first bid.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card p-3 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 fw-bold mb-0">Team Purse Tracker</h2>
+        <a href="/teams" class="small text-decoration-none fw-semibold">Manage</a>
+      </div>
+      <div id="dash-team-purses">
+        {% for t in teams %}
+          {% set total = [t.purse + t.amount_spent, 10000000, 1]|max %}
+          {% set pct = ((t.purse / total) * 100)|round|int %}
+          <div class="mb-3">
+            <div class="d-flex justify-content-between align-items-baseline mb-1">
+              <span class="fw-semibold small">{{ t.team_name }}</span>
+              <span class="small fw-bold tabular-nums">₹{{ "{:,.0f}".format(t.purse) }}</span>
+            </div>
+            <div class="progress" style="height: 7px;">
+              <div class="progress-bar bg-primary" style="width: {{ pct }}%"></div>
+            </div>
+            <div class="d-flex justify-content-between text-secondary" style="font-size: 0.72rem;">
+              <span>{{ t.players_bought }} bought</span>
+              <span>Spent ₹{{ "{:,.0f}".format(t.amount_spent) }}</span>
+            </div>
+          </div>
+        {% else %}
+          <div class="text-secondary small">No teams added yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
